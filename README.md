@@ -46,7 +46,7 @@ Follow the LDSC tutorial to set up the environment and estimate the heritability
 
 ### Running the metaboXcan pipeline
 
-You can run the workflow with or without adjusting for inflation using the variance control method. If you run the pipeline to adjust for inflation you need to use ensure you use the most recent models [here]() which include the phi values. You also need the GWAS sample size(N) and Heritability ($h^2$).
+You can run the workflow with or without adjusting for inflation using the variance control method. If you run the pipeline to adjust for inflation you need to use ensure you use the most recent models [here](https://predictdb.org/post/2026/11/06/metabolite-prediction-models/) which include the phi values. You also need the GWAS sample size(N) and Heritability ($h^2$).
 
 * Run MetaboXcan with adjusting for inflation
 
