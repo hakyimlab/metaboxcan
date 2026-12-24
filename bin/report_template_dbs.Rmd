@@ -210,7 +210,7 @@ for index, row in to_fetch.iterrows():
                    params = {"gencodeId" : gencode, "datasetId" : "gtex_v8"})
     data = json.loads(gene_eqtls.text)
     myqtl = pd.json_normalize(data['data'])
-  gw_df = gw_df.append(myqtl,ignore_index=True)
+  gw_df = pd.concat([gw_df, myqtl], ignore_index=True)
 
 # gw_df.head()
 ```
@@ -928,7 +928,10 @@ multi_clusters <- multi_dta %>% group_by(Metabolite) %>%
             no_of_genes = n(),
             genes = paste(gene_name[1:10],collapse=", ")) %>%
   distinct() %>% 
-  dplyr::mutate(genes = str_remove_all(genes, ", NA")) %>%
+  dplyr::mutate(
+    genes = purrr::map_chr(
+      stringr::str_split(genes, ",\\s*"),
+      ~ paste(.x[.x != "NA"], collapse = ", "))) %>%
   arrange(g2t_acat_p,m2t_p) %>%
   mutate(m2t_p = format(m2t_p, scientific= T, digits=2),
          g2t_acat_p = format(g2t_acat_p, scientific= T, digits=2))
@@ -941,7 +944,10 @@ multi_clusters.full <- multi_dta %>% group_by(Metabolite) %>%
             no_of_genes = n(),
             genes = paste(gene_name,collapse=", ")) %>%
   distinct() %>% 
-  dplyr::mutate(genes = str_remove_all(genes, ", NA")) %>%
+  dplyr::mutate(
+    genes = purrr::map_chr(
+      stringr::str_split(genes, ",\\s*"),
+      ~ paste(.x[.x != "NA"], collapse = ", "))) %>%
   arrange(g2t_acat_p,m2t_p)
 
 # view

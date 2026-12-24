@@ -145,7 +145,9 @@ get_clusters <- function(nodes){
               no_of_members = n(),
               neighbors = paste(label[1:10],collapse=", ")) %>%
     distinct() %>% mutate(group = paste0("cluster_",group)) %>%
-    dplyr::mutate(neighbors = str_remove_all(neighbors, ", NA")) %>%
+    dplyr::mutate(neighbors = purrr::map_chr(
+      stringr::str_split(neighbors, ",\\s*"),
+      ~ paste(.x[.x != "NA"], collapse = ", "))) %>%
     mutate_at(vars(mean_zscore, min_zscore, max_zscore), ~round(., 2)) %>%
     arrange(acat_pvalue) %>%
     mutate(acat_pvalue = format(acat_pvalue, scientific= T, digits=2))

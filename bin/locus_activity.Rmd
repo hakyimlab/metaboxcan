@@ -33,7 +33,7 @@ if myqtl.empty:
                  params = {"gencodeId" : gencode, "datasetId" : "gtex_v8"})
   data = json.loads(gene_eqtls.text)
   myqtl = pd.json_normalize(data['data'])
-b_df = b_df.append(myqtl,ignore_index=True)
+b_df = pd.concat([b_df, myqtl], ignore_index=True)
 ```
 
 
