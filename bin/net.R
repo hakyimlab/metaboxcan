@@ -143,13 +143,13 @@ get_clusters <- function(nodes){
               min_zscore = min(zscore),max_zscore = max(zscore),
               acat_pvalue = acat(pvalue),
               no_of_members = n(),
-              neighbors = paste(label[1:10],collapse=", ")) %>%
+              neighbors = paste(label, collapse=", ")) %>%
     distinct() %>% mutate(group = paste0("cluster_",group)) %>%
     dplyr::mutate(neighbors = purrr::map_chr(
       stringr::str_split(neighbors, ",\\s*"),
       ~ paste(.x[.x != "NA"], collapse = ", "))) %>%
     mutate_at(vars(mean_zscore, min_zscore, max_zscore), ~round(., 2)) %>%
-    arrange(acat_pvalue) %>%
+    arrange(acat_pvalue) %>% dplyr::rename(groupID = group) %>%
     mutate(acat_pvalue = format(acat_pvalue, scientific= T, digits=2))
   # return
   return(cluster_summary)

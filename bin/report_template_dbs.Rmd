@@ -1062,7 +1062,14 @@ visSave(network, file = glue::glue("{n.dir}/{phenotype_name}_network.html"))
 clusters <- get_clusters(n.nodes)
 #main_neighbors <- get_neighbors(m.network,ss,1)
 
-DT::datatable(clusters,
+# show only top 10 neighbors names in the report
+cluster_vis <- clusters %>% dplyr::mutate(
+  neighbors = purrr::map_chr(
+    stringr::str_split(neighbors, ",\\s*"),
+    ~ paste(head(.x, 10), collapse = ", ")
+    )) %>% dplyr::rename(top_neighbors = neighbors)
+  
+DT::datatable(cluster_vis,
     options = list(
     scrollY = 500,  
     paging = FALSE  
@@ -1212,36 +1219,55 @@ of=glue::glue("{o.dir}/{phenotype_name}_summary.xlsx")
 if(file.exists(of)){file.remove(of)}
 
 OUT <- createWorkbook()
+bold_header <- createStyle(textDecoration = "bold")
 
-# smultixcan
-sname <- "multixcan"
+# Table of contents
+sname <- "TOC"
 addWorksheet(OUT, sname)
-writeData(OUT, sheet = sname, x = multixcan)
+toc <- data.frame(
+  sheet = c("TWAS", "MWAS", "g-MWAS", "pathways", "network_clusters"),
+  description = paste0(
+    c("Gene-to-trait association statistics for ",
+      "Metabolite-to-trait association statistics for ",
+      "Metabolite-to-trait association statistics through genes for ",
+      "Metabolic pathway-to-trait association statistics and members for ",
+      "Network cluster association statistics and members for "),
+    phenotype_name, " phenotype"
+  )
+)
 
-# smetaboxcan
+writeData(OUT, sheet = sname, x = toc, headerStyle = bold_header) 
+
+# smultixcan -> TWAS
+sname <- "TWAS"
+addWorksheet(OUT, sname)
+writeData(OUT, sheet = sname, x = multixcan, headerStyle = bold_header)
+
+# smetaboxcan -> MWAS
 metaboxcan <- paths_db %>% dplyr::select(metabolite = Metabolite.ID, 
                                     metabolite_name = Biochemical.name, HMDB) %>%
   dplyr::inner_join(metaboxcan %>% dplyr::select(-gene_name), by = c("metabolite" = "gene")) %>%
   dplyr::distinct(metabolite, .keep_all = TRUE)
   
-sname <- "metaboxcan"
+sname <- "MWAS"
 addWorksheet(OUT, sname)
-writeData(OUT, sheet = sname, x = metaboxcan)
+writeData(OUT, sheet = sname, x = metaboxcan, headerStyle = bold_header)
+
+# multiomic clusters -> g-MWAS
+sname <- "g-MWAS"
+addWorksheet(OUT, sname)
+writeData(OUT, sheet = sname, x = multi_clusters.full, headerStyle = bold_header)
 
 # pathways
 sname <- "pathways"
 addWorksheet(OUT, sname)
-writeData(OUT, sheet = sname, x = pathway_summary)
+writeData(OUT, sheet = sname, x = pathway_summary, headerStyle = bold_header)
 
-# multiomic clusters
-sname <- "multiomic_clusters"
-addWorksheet(OUT, sname)
-writeData(OUT, sheet = sname, x = multi_clusters.full)
 
 # network clusters
 sname <- "network_clusters"
 addWorksheet(OUT, sname)
-writeData(OUT, sheet = sname, x = clusters)
+writeData(OUT, sheet = sname, x = clusters, headerStyle = bold_header)
 
 
 saveWorkbook(OUT,of)
