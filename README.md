@@ -3,6 +3,14 @@ This is a pipeline used to perform associations between genes, metabolites and c
 
 ![](bin/metabo_workflow.png)
 
+### Changes from the previous version (December 2026)
+
+- **Added:** a [summary figure](#summary-figure) of the TWAS, MWAS and M-TWAS results, with the correlations between the predicted levels of the genes and metabolites. It needs one new data file, `metsim-predicted-correlations.db`. Without it, the pipeline runs and skips the figure.
+- **Removed:** g-MWAS, which combined the TWAS p values of the genes linked to each metabolite. It gave too many false positives in simulations. The "Multiomic overview" section of the report, including its enrichment analysis, and the g-MWAS sheet of the Excel summary are gone. The R package `gprofiler2` is no longer needed.
+- **Not changed:** the TWAS, MWAS, pathway and network results.
+
+The example report in `report/` was made with the previous version and still includes g-MWAS.
+
 ### Env set up
 You can install the environment required to execute metaboxcan using the [`env.yaml`](./env/env.yaml) file provided in this repository
 ```{bash}
