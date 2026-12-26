@@ -6,8 +6,9 @@ This is a pipeline used to perform associations between genes, metabolites and c
 ### Changes from the previous version (December 2026)
 
 - **Added:** a [summary figure](#summary-figure) of the TWAS, MWAS and M-TWAS results, with the correlations between the predicted levels of the genes and metabolites. It needs one new data file, `metsim-predicted-correlations.db`. Without it, the pipeline runs and skips the figure.
+- **Added:** a [stricter M-TWAS threshold](#stricter-m-twas-threshold), `--strict_mtwas`. It is off by default.
 - **Removed:** g-MWAS, which combined the TWAS p values of the genes linked to each metabolite. It gave too many false positives in simulations. The "Multiomic overview" section of the report, including its enrichment analysis, and the g-MWAS sheet of the Excel summary are gone. The R package `gprofiler2` is no longer needed.
-- **Not changed:** the TWAS, MWAS, pathway and network results.
+- **Not changed:** the TWAS, MWAS, pathway and network results, with the default settings.
 
 The example report in `report/` was made with the previous version and still includes g-MWAS.
 
@@ -79,6 +80,18 @@ nextflow run main.nf \
   --gwas_file '/path/to/gwas_file.txt.gz'
   --outdir /path/to/output/directory/
 ```
+
+### Stricter M-TWAS threshold
+
+By default, gene-metabolite (M-TWAS) associations are significant at p < 0.05/21,625, which corrects for the number of genes. Add `--strict_mtwas` to correct for both genes and metabolites: p < 0.05/(21,625 x 1,391) = 1.7 x 10<sup>-9</sup>.
+
+```{bash}
+nextflow run main.nf --strict_mtwas [other options as above]
+```
+
+The option changes the gene-metabolite links in the report and the summary figure, and removes the other gene-metabolite edges from the network, so network clusters can change. The TWAS, MWAS and pathway results do not change. The associations and the network used are saved in `strict_mtwas` in the output directory.
+
+To test it: `Rscript tests/test_strict_mtwas.R`
 
 ### Summary figure
 

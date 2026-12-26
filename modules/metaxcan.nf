@@ -193,6 +193,30 @@ process gwas_database {
 }
 
 
+process strict_mtwas {
+  tag "strict M-TWAS threshold"
+  label "process_low"
+  publishDir path: "${params.outdir}/strict_mtwas", mode: 'copy'
+
+  input:
+  path gene2metabo
+  path omics_network
+
+  output:
+  path "strict_gene2metabo.txt", emit: links
+  path "strict_network.tsv", emit: network
+
+  script:
+  """
+  strict_mtwas.R \
+    --gene_metabo_assoc_file ${gene2metabo} \
+    --omics_network ${omics_network} \
+    --output_links strict_gene2metabo.txt \
+    --output_network strict_network.tsv
+  """
+}
+
+
 process summary_figure {
   tag "summary figure"
   label "process_low"

@@ -33,6 +33,7 @@ def helpMessage(){
       --gwas_h2 [num]
       --correlation_db [file]  correlations of predicted levels, for the summary figure
       --summary_genes [char]   genes to add to the summary figure, comma-separated
+      --strict_mtwas           M-TWAS threshold corrected for genes and metabolites, 0.05/(genes x metabolites)
     """.stripIndent()
 }
 
@@ -60,6 +61,7 @@ if (params.gwas_N) {
 }
 summary['Gene models']           = params.gene_models_folder
 summary['Metabolite models']     = params.metabolite_models_folder
+summary['M-TWAS threshold']      = params.strict_mtwas ? '0.05/(genes x metabolites)' : '0.05/genes (default)'
 summary['Max Resources']         = "$params.max_memory memory, $params.max_cpus cpus, $params.max_time time per job"
 summary['Output dir']            = params.outdir
 summary['Launch dir']            = workflow.launchDir
@@ -87,7 +89,7 @@ gene_info = Channel.fromPath(params.gene_info)
 
 
 // Import modules
-include {smultixcan;gwas_database;html_report;summary_figure } from './modules/metaxcan.nf'
+include {smultixcan;gwas_database;html_report;summary_figure;strict_mtwas } from './modules/metaxcan.nf'
 
 // Import workflows
 include { spredixcan; smetaboxcan } from './workflow/main_workflow.nf' addParams(outdir: "${params.outdir}")
@@ -107,6 +109,15 @@ workflow OMICS_PIPELINE {
       gene_info
 
    main:
+      // M-TWAS associations and network, optionally at the stricter threshold
+      mtwas_links = gene2metabo
+      network = omics_network
+      if (params.strict_mtwas) {
+          strict_mtwas(gene2metabo, omics_network)
+          mtwas_links = strict_mtwas.out.links
+          network = strict_mtwas.out.network
+      }
+
       // Run Summary prediXcan
       spredixcan(gene_models,gwas)
 
@@ -121,12 +132,12 @@ workflow OMICS_PIPELINE {
 
       // Generate a report with a locus zoom plot
       html_report(spredixcan.out.outname.collect(), smultixcan.out.multixcan, smetaboxcan.out.outname,
-                  metabolite_models,gwas_database.out,gene2metabo,gene_annot,mqtl_db,metabolite_map,
-                  ld_blocks,omics_network,gene_info)
+                  metabolite_models,gwas_database.out,mtwas_links,gene_annot,mqtl_db,metabolite_map,
+                  ld_blocks,network,gene_info)
 
       // Summary figure, only if the correlation file has been downloaded
       if (file(params.correlation_db).exists()) {
-          summary_figure(smultixcan.out.multixcan, smetaboxcan.out.outname, gene2metabo, gene_annot,
+          summary_figure(smultixcan.out.multixcan, smetaboxcan.out.outname, mtwas_links, gene_annot,
                          metabolite_map, Channel.fromPath(params.correlation_db))
       } else {
           log.warn "No summary figure: correlation file not found (${params.correlation_db}). See the README."
