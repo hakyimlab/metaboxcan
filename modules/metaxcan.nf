@@ -193,6 +193,40 @@ process gwas_database {
 }
 
 
+process summary_figure {
+  tag "summary figure"
+  label "process_low"
+  publishDir path: "${params.outdir}/report", mode: 'copy'
+
+  input:
+  path multixcan
+  path smetaboxcan
+  path gene2metabo
+  path gene_annot
+  path metabo_map
+  path correlation_db
+
+  output:
+  path("${prefix}*"), emit: figure
+
+  script:
+  prefix = params.gwas_name + "_summary_figure"
+
+  """
+  summary_figure.R \
+    --smultixcan_file ${multixcan} \
+    --smetaboxcan_file ${smetaboxcan} \
+    --gene_metabo_assoc_file ${gene2metabo} \
+    --gene_annotation ${gene_annot} \
+    --metabo_pathways ${metabo_map} \
+    --correlation_db ${correlation_db} \
+    --phenotype_name "${params.gwas_name}" \
+    --extra_genes "${params.summary_genes}" \
+    --output_prefix "${prefix}"
+  """
+}
+
+
 process html_report {
   tag "generate report"
   label "process_medium"

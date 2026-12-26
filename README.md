@@ -71,3 +71,36 @@ nextflow run main.nf \
   --gwas_file '/path/to/gwas_file.txt.gz'
   --outdir /path/to/output/directory/
 ```
+
+### Summary figure
+
+The pipeline also draws one figure that shows the TWAS, MWAS and M-TWAS results together with the correlations between the predicted levels of the genes and metabolites involved. Highly correlated associations should not be read as independent evidence. The figure does not identify the causal gene or metabolite, and a low correlation does not exclude a shared signal.
+
+It needs the correlation file `metsim-predicted-correlations.db` in the `data` folder. Without that file the pipeline runs as before and skips the figure. Results are written to `report/<gwas_name>_summary_figure`: a `.png`, a `.pdf`, and `.tsv` tables with every value shown, including the tissue behind each correlation.
+
+- **Metabolites shown:** those significant in MWAS (Bonferroni), at most 25. If none is significant, the 5 with the smallest p values.
+- **Genes shown:** those linked to these metabolites in M-TWAS and those significant in TWAS (Bonferroni), at most 100. To add others, use `--summary_genes 'UMOD,GATM'`. A note in the figure says when results are left out.
+
+You can also draw the figure from existing results, without rerunning the pipeline:
+
+```{bash}
+Rscript bin/summary_figure.R \
+  --smultixcan_file multixcan_CKD_results.txt \
+  --smetaboxcan_file CKD_metsim-invnorm-softimpute.csv \
+  --gene_metabo_assoc_file data/gene2metabo-softimpute-acat_sig.txt \
+  --gene_annotation data/gene_annotation.v26.GRCh38.txt \
+  --metabo_pathways data/curated_metabolite_map.tsv \
+  --correlation_db data/metsim-predicted-correlations.db \
+  --phenotype_name CKD \
+  --extra_genes UMOD \
+  --output_prefix CKD_summary_figure
+```
+
+About the correlations:
+
+- They were calculated from predicted levels in METSIM (6,136 Finnish men) and may differ in other ancestries.
+- They apply to the GTEx v8 elastic net gene models (49 tissues) and the `metsim-invnorm-softimpute` metabolite models. Genes or metabolites from other models appear in grey.
+- For gene pairs, the value is the largest |r| over all pairs of tissues; for a gene and a metabolite, the largest |r| over tissues. These values tend to be higher for genes with models in more tissues.
+- Gene pairs more than 5 Mb apart, and genes more than 5 Mb from every SNP in a metabolite predictor, were not calculated.
+
+To test the figure code: `Rscript tests/test_summary_figure.R`

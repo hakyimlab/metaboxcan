@@ -31,6 +31,8 @@ def helpMessage(){
     Options:
       --gwas_N [num]
       --gwas_h2 [num]
+      --correlation_db [file]  correlations of predicted levels, for the summary figure
+      --summary_genes [char]   genes to add to the summary figure, comma-separated
     """.stripIndent()
 }
 
@@ -85,7 +87,7 @@ gene_info = Channel.fromPath(params.gene_info)
 
 
 // Import modules
-include {smultixcan;gwas_database;html_report } from './modules/metaxcan.nf'
+include {smultixcan;gwas_database;html_report;summary_figure } from './modules/metaxcan.nf'
 
 // Import workflows
 include { spredixcan; smetaboxcan } from './workflow/main_workflow.nf' addParams(outdir: "${params.outdir}")
@@ -121,6 +123,14 @@ workflow OMICS_PIPELINE {
       html_report(spredixcan.out.outname.collect(), smultixcan.out.multixcan, smetaboxcan.out.outname,
                   metabolite_models,gwas_database.out,gene2metabo,gene_annot,mqtl_db,metabolite_map,
                   ld_blocks,omics_network,gene_info)
+
+      // Summary figure, only if the correlation file has been downloaded
+      if (file(params.correlation_db).exists()) {
+          summary_figure(smultixcan.out.multixcan, smetaboxcan.out.outname, gene2metabo, gene_annot,
+                         metabolite_map, Channel.fromPath(params.correlation_db))
+      } else {
+          log.warn "No summary figure: correlation file not found (${params.correlation_db}). See the README."
+      }
 }
 
 workflow {
