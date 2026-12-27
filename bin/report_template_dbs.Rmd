@@ -391,7 +391,23 @@ for (n in 1:nrow(genes)){
     mutate(locus_name = paste0(chr,"_",start,"_",stop)) %>% 
     dplyr::rename(locus_start=start,locus_end=stop) %>% 
     mutate(gene_name =gene_name, gene_start=gene_start,gene_end=gene_end)
-  
+
+  # gene not fully inside a single ld block (i.e. it overlaps a block boundary):
+  # use all the blocks it overlaps and merge them into one locus named
+  # <block1>_and_<block2> (same convention as the best locus section)
+  if (nrow(locus) == 0) {
+    ov <- ldblocks %>%
+      filter(chr == gene_chr) %>%
+      filter(gene_start <= stop & gene_end >= start) %>%
+      arrange(start)
+    if (nrow(ov) > 0) {
+      locus <- data.frame(chr = gene_chr,
+                          locus_start = min(ov$start), locus_end = max(ov$stop),
+                          locus_name = paste(paste0(ov$chr,"_",ov$start,"_",ov$stop), collapse = "_and_"),
+                          gene_name = gene_name, gene_start = gene_start, gene_end = gene_end)
+    }
+  }
+
   # create a data frame with info
   if (exists('all_loci') && is.data.frame(get('all_loci'))) {
     all_loci <- rbind(all_loci,locus)
