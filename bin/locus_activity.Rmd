@@ -46,7 +46,10 @@ if(exists("b_eqtls") && is.data.frame(get('b_eqtls')) && nrow(b_eqtls) > 0){
     mutate(pvalue = ifelse(pvalue < 1e-30,1e-30,pvalue)) %>%
     dplyr::filter(pos >= b_start & pos <= b_end) %>% 
     mutate(study_id="eqtls")
-} else {
+}
+# fall back to a placeholder when there are no eqtls, either from the API or
+# because none remain after filtering to the locus
+if(!is.data.frame(b_eqtls) || nrow(b_eqtls) == 0){
   b_eqtls <- data.frame(chr = b_chr, pos = b_start,
                       pvalue= 0.01, geneSymbol = "none",study_id="eqtls")
 }
