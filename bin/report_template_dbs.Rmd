@@ -154,6 +154,8 @@ metaboxcan <- fread(smetaboxcan_file) %>% dplyr::filter(!is.na(pvalue))
 gene_metabolite_df <- fread(gene_metabolite_assoc_file)
 # metabolite annotation file
 paths_db <- fread(pathways_file)
+# the descriptions have some invalid characters, which stop the network plot in recent R versions
+paths_db <- paths_db %>% mutate(across(where(is.character), ~ iconv(.x, "UTF-8", "UTF-8", sub = "")))
 # network files
 m.network <- fread(omics_network)
 gene_info <- fread(gene_info)
