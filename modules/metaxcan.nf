@@ -193,6 +193,64 @@ process gwas_database {
 }
 
 
+process strict_mtwas {
+  tag "strict M-TWAS threshold"
+  label "process_low"
+  publishDir path: "${params.outdir}/strict_mtwas", mode: 'copy'
+
+  input:
+  path gene2metabo
+  path omics_network
+
+  output:
+  path "strict_gene2metabo.txt", emit: links
+  path "strict_network.tsv", emit: network
+
+  script:
+  """
+  strict_mtwas.R \
+    --gene_metabo_assoc_file ${gene2metabo} \
+    --omics_network ${omics_network} \
+    --output_links strict_gene2metabo.txt \
+    --output_network strict_network.tsv
+  """
+}
+
+
+process summary_figure {
+  tag "summary figure"
+  label "process_low"
+  publishDir path: "${params.outdir}/report", mode: 'copy'
+
+  input:
+  path multixcan
+  path smetaboxcan
+  path gene2metabo
+  path gene_annot
+  path metabo_map
+  path correlation_db
+
+  output:
+  path("${prefix}*"), emit: figure
+
+  script:
+  prefix = params.gwas_name + "_summary_figure"
+
+  """
+  summary_figure.R \
+    --smultixcan_file ${multixcan} \
+    --smetaboxcan_file ${smetaboxcan} \
+    --gene_metabo_assoc_file ${gene2metabo} \
+    --gene_annotation ${gene_annot} \
+    --metabo_pathways ${metabo_map} \
+    --correlation_db ${correlation_db} \
+    --phenotype_name "${params.gwas_name}" \
+    --extra_genes "${params.summary_genes}" \
+    --output_prefix "${prefix}"
+  """
+}
+
+
 process html_report {
   tag "generate report"
   label "process_medium"

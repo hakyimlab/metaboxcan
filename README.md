@@ -3,6 +3,15 @@ This is a pipeline used to perform associations between genes, metabolites and c
 
 ![](bin/metabo_workflow.png)
 
+### Changes from the previous version (December 2026)
+
+- **Added:** a [summary figure](#summary-figure) of the TWAS, MWAS and M-TWAS results, with the correlations between the predicted levels of the genes and metabolites. It needs one new data file, `metsim-predicted-correlations.db`. Without it, the pipeline runs and skips the figure.
+- **Added:** a [stricter M-TWAS threshold](#stricter-m-twas-threshold), `--strict_mtwas`. It is off by default.
+- **Removed:** g-MWAS, which combined the TWAS p values of the genes linked to each metabolite. It gave too many false positives in simulations. The "Multiomic overview" section of the report, including its enrichment analysis, and the g-MWAS sheet of the Excel summary are gone. The R package `gprofiler2` is no longer needed.
+- **Not changed:** the TWAS, MWAS, pathway and network results, with the default settings.
+
+The example report in `report/` was made with the previous version and still includes g-MWAS.
+
 ### Env set up
 You can install the environment required to execute metaboxcan using the [`env.yaml`](./env/env.yaml) file provided in this repository
 ```{bash}
@@ -71,3 +80,48 @@ nextflow run main.nf \
   --gwas_file '/path/to/gwas_file.txt.gz'
   --outdir /path/to/output/directory/
 ```
+
+### Stricter M-TWAS threshold
+
+By default, gene-metabolite (M-TWAS) associations are significant at p < 0.05/21,625, which corrects for the number of genes. Add `--strict_mtwas` to correct for both genes and metabolites: p < 0.05/(21,625 x 1,391) = 1.7 x 10<sup>-9</sup>.
+
+```{bash}
+nextflow run main.nf --strict_mtwas [other options as above]
+```
+
+The option changes the gene-metabolite links in the report and the summary figure, and removes the other gene-metabolite edges from the network, so network clusters can change. The TWAS, MWAS and pathway results do not change. The associations and the network used are saved in `strict_mtwas` in the output directory.
+
+To test it: `Rscript tests/test_strict_mtwas.R`
+
+### Summary figure
+
+The pipeline also draws one figure that shows the TWAS, MWAS and M-TWAS results together with the correlations between the predicted levels of the genes and metabolites involved. Highly correlated associations should not be read as independent evidence. The figure does not identify the causal gene or metabolite, and a low correlation does not exclude a shared signal.
+
+It needs the correlation file `metsim-predicted-correlations.db` in the `data` folder. Without that file the pipeline runs as before and skips the figure. Results are written to `report/<gwas_name>_summary_figure`: a `.png`, a `.pdf`, and `.tsv` tables with every value shown, including the tissue behind each correlation.
+
+- **Metabolites shown:** those significant in MWAS (Bonferroni), at most 25. If none is significant, the 5 with the smallest p values.
+- **Genes shown:** those linked to these metabolites in M-TWAS and those significant in TWAS (Bonferroni), at most 100. To add others, use `--summary_genes 'UMOD,GATM'`. A note in the figure says when results are left out.
+
+You can also draw the figure from existing results, without rerunning the pipeline:
+
+```{bash}
+Rscript bin/summary_figure.R \
+  --smultixcan_file multixcan_CKD_results.txt \
+  --smetaboxcan_file CKD_metsim-invnorm-softimpute.csv \
+  --gene_metabo_assoc_file data/gene2metabo-softimpute-acat_sig.txt \
+  --gene_annotation data/gene_annotation.v26.GRCh38.txt \
+  --metabo_pathways data/curated_metabolite_map.tsv \
+  --correlation_db data/metsim-predicted-correlations.db \
+  --phenotype_name CKD \
+  --extra_genes UMOD \
+  --output_prefix CKD_summary_figure
+```
+
+About the correlations:
+
+- They were calculated from predicted levels in METSIM (6,136 Finnish men) and may differ in other ancestries.
+- They apply to the GTEx v8 elastic net gene models (49 tissues) and the `metsim-invnorm-softimpute` metabolite models. Genes or metabolites from other models appear in grey.
+- For gene pairs, the value is the largest |r| over all pairs of tissues; for a gene and a metabolite, the largest |r| over tissues. These values tend to be higher for genes with models in more tissues.
+- Gene pairs more than 5 Mb apart, and genes more than 5 Mb from every SNP in a metabolite predictor, were not calculated.
+
+To test the figure code: `Rscript tests/test_summary_figure.R`
