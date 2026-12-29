@@ -10,7 +10,7 @@ This is a pipeline used to perform associations between genes, metabolites and c
 - **Removed:** g-MWAS, which combined the TWAS p values of the genes linked to each metabolite. It gave too many false positives in simulations. The "Multiomic overview" section of the report, including its enrichment analysis, and the g-MWAS sheet of the Excel summary are gone. The R package `gprofiler2` is no longer needed.
 - **Not changed:** the TWAS, MWAS, pathway and network results, with the default settings.
 
-The example report in `report/` was made with the previous version and still includes g-MWAS.
+The example report in `report/` shows the CKD results in the paper (Wuttke 2019 GWAS). It was put together from the pipeline results and some additional analyses, so its layout differs from the automatic report.
 
 ### Env set up
 You can install the environment required to execute metaboxcan using the [`env.yaml`](./env/env.yaml) file provided in this repository
