@@ -129,3 +129,7 @@ About the correlations:
 - Gene pairs more than 5 Mb apart, and genes more than 5 Mb from every SNP in a metabolite predictor, were not calculated.
 
 To test the figure code: `Rscript tests/test_summary_figure.R`
+
+### Simulations
+
+The code for the MWAS simulations in the paper is in [`simulations`](./simulations/README.md).
