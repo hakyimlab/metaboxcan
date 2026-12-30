@@ -5,7 +5,7 @@ This is a pipeline used to perform associations between genes, metabolites and c
 
 ### Changes from the previous version (December 2026)
 
-- **Added:** a [summary figure](#summary-figure) of the TWAS, MWAS and M-TWAS results, with the correlations between the predicted levels of the genes and metabolites. It needs one new data file, `metsim-predicted-correlations.db`. Without it, the pipeline runs and skips the figure.
+- **Added:** a [summary figure](#summary-figure) of the TWAS, MWAS and M-TWAS results, with the correlations between the predicted levels of the genes and metabolites. It needs one new data file, `metsim-predicted-correlations.db`, [available on Zenodo](https://doi.org/10.5281/zenodo.25761794). Without it, the pipeline runs and skips the figure.
 - **Added:** a [stricter M-TWAS threshold](#stricter-m-twas-threshold), `--strict_mtwas`. It is off by default.
 - **Removed:** g-MWAS, which combined the TWAS p values of the genes linked to each metabolite. It gave too many false positives in simulations. The "Multiomic overview" section of the report, including its enrichment analysis, and the g-MWAS sheet of the Excel summary are gone. The R package `gprofiler2` is no longer needed.
 - **Not changed:** the TWAS, MWAS, pathway and network results, with the default settings.
@@ -21,13 +21,17 @@ conda activate metaboxcan
 Before executing metaboxcan you need to ensure all packages listed in [rpackages.txt](./env/rpackages.txt) are installed in R. MetaboXcan was developed on R 4.2.1 and should work in later versions of R.
 
 ### Data preparation
-Once you git clone the repository you need to download additional data used to generate the reports. Download all the files from this [box folder](https://uchicago.app.box.com/s/acryijtnxltz5a0dpf1qdkljwyxcodjn) into a folder named `data`. 
+After you clone the repository, download the data files:
+
+1. **From [Zenodo](https://doi.org/10.5281/zenodo.25761794):** the metabolite prediction models (`metsim-invnorm-softimpute-filt.db` and `.txt.gz`), which can be stored in any folder, and `metsim-predicted-correlations.db` (111 MB), which goes in the `data` folder and is needed for the [summary figure](#summary-figure).
+2. **From this [box folder](https://uchicago.app.box.com/s/acryijtnxltz5a0dpf1qdkljwyxcodjn):** `metaboxcan.zip`, which has the other files for the `data` folder. It also has an older copy of the pipeline; extract only the data files:
 
 ```{bash}
 cd metaboxcan
-mkdir data
-cd data # download the additional data inside this directory
+unzip -j /path/to/metaboxcan.zip 'metaboxcan_pipeline/data/*' -x '*/._*' -d data
 ```
+
+The significant M-TWAS associations, the gene-metabolite network and the GENCODE gene annotation are in both places. The files are identical.
 
 ### GWAS preparation
 The GWAS summary statistics should be preprocessed using the [summary-gwas-imputation](https://github.com/hakyimlab/summary-gwas-imputation) tool. The tutorial for harmonizing the sumstats is available [here](https://github.com/hakyimlab/MetaXcan/wiki/Tutorial:-GTEx-v8-MASH-models-integration-with-a-Coronary-Artery-Disease-GWAS) ensuring the genome build is hg38.
@@ -55,7 +59,7 @@ Follow the LDSC tutorial to set up the environment and estimate the heritability
 
 ### Running the metaboXcan pipeline
 
-You can run the workflow with or without adjusting for inflation using the variance control method. If you run the pipeline to adjust for inflation you need to use ensure you use the most recent models [here](https://predictdb.org/post/2026/11/06/metabolite-prediction-models/) which include the phi values. You also need the GWAS sample size(N) and Heritability ($h^2$).
+You can run the workflow with or without adjusting for inflation using the variance control method. If you run the pipeline to adjust for inflation use the metabolite models from [Zenodo](https://doi.org/10.5281/zenodo.25761794), which include the phi values. You also need the GWAS sample size(N) and Heritability ($h^2$).
 
 * Run MetaboXcan with adjusting for inflation
 
@@ -63,7 +67,7 @@ You can run the workflow with or without adjusting for inflation using the varia
 nextflow run main.nf \
   --keepIntermediate -resume \
   --gene_models_folder '/path/to/gene/models/en_*.{db,txt.gz}' \
-  --metabolite_models_folder '/path/to/metabolite/models/metsim-invnorm-softimpute.{db,txt.gz}' \
+  --metabolite_models_folder '/path/to/metabolite/models/metsim-invnorm-softimpute-filt.{db,txt.gz}' \
   --gwas_file '/path/to/gwas_file.txt.gz'
   --gwas_N 150000 \ 
   --gwas_h2 0.245 \
@@ -76,7 +80,7 @@ nextflow run main.nf \
 nextflow run main.nf \
   --keepIntermediate -resume \
   --gene_models_folder '/path/to/gene/models/en_*.{db,txt.gz}' \
-  --metabolite_models_folder '/path/to/metabolite/models/metsim-invnorm-softimpute.{db,txt.gz}' \
+  --metabolite_models_folder '/path/to/metabolite/models/metsim-invnorm-softimpute-filt.{db,txt.gz}' \
   --gwas_file '/path/to/gwas_file.txt.gz'
   --outdir /path/to/output/directory/
 ```
@@ -97,7 +101,7 @@ To test it: `Rscript tests/test_strict_mtwas.R`
 
 The pipeline also draws one figure that shows the TWAS, MWAS and M-TWAS results together with the correlations between the predicted levels of the genes and metabolites involved. Highly correlated associations should not be read as independent evidence. The figure does not identify the causal gene or metabolite, and a low correlation does not exclude a shared signal.
 
-It needs the correlation file `metsim-predicted-correlations.db` in the `data` folder. Without that file the pipeline runs as before and skips the figure. Results are written to `report/<gwas_name>_summary_figure`: a `.png`, a `.pdf`, and `.tsv` tables with every value shown, including the tissue behind each correlation.
+It needs the correlation file `metsim-predicted-correlations.db` ([Zenodo](https://doi.org/10.5281/zenodo.25761794)) in the `data` folder. Without that file the pipeline runs as before and skips the figure. Results are written to `report/<gwas_name>_summary_figure`: a `.png`, a `.pdf`, and `.tsv` tables with every value shown, including the tissue behind each correlation.
 
 - **Metabolites shown:** those significant in MWAS (Bonferroni), at most 25. If none is significant, the 5 with the smallest p values.
 - **Genes shown:** those linked to these metabolites in M-TWAS and those significant in TWAS (Bonferroni), at most 100. To add others, use `--summary_genes 'UMOD,GATM'`. A note in the figure says when results are left out.
@@ -107,7 +111,7 @@ You can also draw the figure from existing results, without rerunning the pipeli
 ```{bash}
 Rscript bin/summary_figure.R \
   --smultixcan_file multixcan_CKD_results.txt \
-  --smetaboxcan_file CKD_metsim-invnorm-softimpute.csv \
+  --smetaboxcan_file CKD_metsim-invnorm-softimpute-filt.csv \
   --gene_metabo_assoc_file data/gene2metabo-softimpute-acat_sig.txt \
   --gene_annotation data/gene_annotation.v26.GRCh38.txt \
   --metabo_pathways data/curated_metabolite_map.tsv \
